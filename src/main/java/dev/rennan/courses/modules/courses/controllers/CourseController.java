@@ -1,11 +1,14 @@
 package dev.rennan.courses.modules.courses.controllers;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import dev.rennan.courses.modules.courses.dto.CourseErrorResponseDTO;
 import dev.rennan.courses.modules.courses.dto.UpdateCourseRequestDTO;
 import dev.rennan.courses.modules.courses.entities.CourseEntity;
@@ -46,12 +48,21 @@ public class CourseController {
     private DeleteCourseService deleteCourseService;
 
     @PostMapping("/")
-    public ResponseEntity<Object> create(@Valid @RequestBody CourseEntity courseEntity) {
+    public ResponseEntity<Object> create(@Valid @RequestBody CourseEntity courseEntity, BindingResult bindingResult) {
+
+        if (bindingResult.hasErrors()) {
+            Map<String, String> validationErrors = new HashMap<>();
+
+            bindingResult.getFieldErrors()
+                    .forEach(error -> validationErrors.put(error.getField(), error.getDefaultMessage()));
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(validationErrors);
+        }
+
         try {
 
             var result = this.createCourseService.execute(courseEntity);
             return ResponseEntity.status(HttpStatus.CREATED).body(result);
-
         } catch (Exception e) {
             var errorResponse = new CourseErrorResponseDTO(HttpStatus.BAD_REQUEST.value(), e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
